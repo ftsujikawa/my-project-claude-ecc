@@ -2,6 +2,9 @@
 
 メールアドレスとパスワードで利用する、認証機能付きの Web アプリです。認証機能は段階的に実装しており、予定していた**全 7 フェーズが完了**しています。公開前に「本番公開前に必要な対応」を確認してください。
 
+- [開発の手引き](docs/CONTRIBUTING.md): テストの書き方、変更を送る前の確認
+- [運用手順書](docs/RUNBOOK.md): 公開、監視、障害対応、切り戻し
+
 ## 構成
 
 | 項目 | 採用技術 |
@@ -56,8 +59,26 @@ Node.js 24.15 以降と、起動済みの Docker が必要です。
 
 必須の環境変数が足りない、または不正な場合、サーバーは内容を表示して終了します。本番用ビルドにも同じ環境変数が必要です。
 
+## 環境変数
+
+すべて必須です。不正な値があると、変数名と理由を表示して起動を中止します(値は表示しません)。
+
+<!-- AUTO-GENERATED:START .env.example と src/lib/env.ts を変更したら /ecc:update-docs で更新する -->
+| 変数 | 内容 | 形式 | 例 |
+|---|---|---|---|
+| `POSTGRES_PASSWORD` | ローカル DB のパスワード。`compose.yaml` と下の接続先で使い、アプリは直接読まない | URL にそのまま入る文字 | `openssl rand -hex 24` で生成 |
+| `APP_DATABASE_URL` | DB の接続先 | `postgresql://` または `postgres://` | `postgresql://app:${POSTGRES_PASSWORD}@127.0.0.1:5433/app` |
+| `BETTER_AUTH_SECRET` | JWT の署名鍵 | 32 文字以上 | `openssl rand -base64 32` で生成 |
+| `BETTER_AUTH_URL` | アプリの公開 URL | `http://` または `https://`。本番では `localhost` と `127.0.0.1` を除き `https://` のみ | `http://localhost:3000` |
+| `SMTP_URL` | メールサーバーの接続先。認証情報も URL に含める | `smtp://` または `smtps://` | `smtp://127.0.0.1:1025` |
+| `MAIL_FROM` | メールの送信元 | メールアドレス | `no-reply@example.com` |
+<!-- AUTO-GENERATED:END -->
+
+`BETTER_AUTH_SECRETS` は設定できません(理由は「署名鍵の交換手順」を参照)。
+
 ## コマンド
 
+<!-- AUTO-GENERATED:START package.json を変更したら /ecc:update-docs で更新する -->
 | コマンド | 内容 |
 |---|---|
 | `npm run dev` | 開発サーバーの起動 |
@@ -65,6 +86,7 @@ Node.js 24.15 以降と、起動済みの Docker が必要です。
 | `npm run start` | ビルド済みアプリの起動 |
 | `npm run lint` | 静的解析 |
 | `npm run typecheck` | 型検査 |
+| `npm run test` | 単体・結合テスト(DB とメールの受信ツールが必要) |
 | `npm run test:unit` | 単体テスト(DB 不要) |
 | `npm run test:integration` | 結合テスト(DB とメールの受信ツールが必要) |
 | `npm run test:coverage` | 単体・結合テストとカバレッジ(80% 以上が必須。DB とメールの受信ツールが必要) |
@@ -73,7 +95,8 @@ Node.js 24.15 以降と、起動済みの Docker が必要です。
 | `npm run auth:generate` | 認証設定から `src/db/schema.ts` を生成 |
 | `npm run db:generate` | テーブル定義からマイグレーションを生成 |
 | `npm run db:migrate` | マイグレーションの適用 |
-| `npm run db:down` | 上記の停止(DB のデータは残る) |
+| `npm run db:down` | DB とメールの受信ツールの停止(DB のデータは残り、受信したメールは消える) |
+<!-- AUTO-GENERATED:END -->
 
 E2E テストの初回実行前に、`npx playwright install chromium` が必要です。
 
@@ -107,6 +130,24 @@ E2E テストの初回実行前に、`npx playwright install chromium` が必要
 | `compose.yaml` | ローカル DB とメールの受信ツールの定義 |
 
 単体・結合テストは、対象と同じ場所に `*.test.ts`、`*.integration.test.ts` として置きます。結合テストと E2E テストは、開発用とは別の `app_test` データベースを自動で作って使います。
+
+## API
+
+<!-- AUTO-GENERATED:START src/app/api/ と src/lib/auth-handler.ts を変更したら /ecc:update-docs で更新する -->
+| メソッド | パス | 内容 |
+|---|---|---|
+| GET | `/api/account` | ログイン中の利用者の名前とメールアドレス。未ログインなら 401 |
+| POST | `/api/auth/sign-up/email` | 登録 |
+| POST | `/api/auth/sign-in/email` | ログイン |
+| POST | `/api/auth/sign-out` | ログアウト |
+| POST | `/api/auth/change-password` | パスワードの変更 |
+| POST | `/api/auth/request-password-reset` | パスワード再設定の申請 |
+| POST | `/api/auth/reset-password` | 新しいパスワードの設定 |
+| GET | `/api/auth/verify-email` | 確認メールのリンク先 |
+| GET | `/api/auth/reset-password/:token` | 再設定メールのリンク先 |
+<!-- AUTO-GENERATED:END -->
+
+`/api/auth/` のこれ以外のパスには、404 を返します。
 
 ## 実装の進み具合
 

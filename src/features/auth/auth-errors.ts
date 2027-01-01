@@ -4,6 +4,7 @@ export interface AuthError {
 }
 
 const TOO_MANY_REQUESTS = 429;
+const UNAUTHORIZED = 401;
 const SIGN_UP_REFUSALS = [
   "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL",
   "FAILED_TO_CREATE_USER",
@@ -20,6 +21,12 @@ export function authErrorMessage({ status, code }: AuthError): string {
   }
   if (code === "INVALID_EMAIL_OR_PASSWORD") {
     return "メールアドレスまたはパスワードが正しくありません。";
+  }
+  if (code === "INVALID_PASSWORD") {
+    return "現在のパスワードが正しくありません。";
+  }
+  if (status === UNAUTHORIZED) {
+    return "ログインの有効期限が切れました。もう一度ログインしてください。";
   }
   if (code && SIGN_UP_REFUSALS.includes(code)) {
     return "登録できませんでした。入力内容を確認してください。登録済みの場合はログインしてください。";

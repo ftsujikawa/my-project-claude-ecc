@@ -1,5 +1,10 @@
 import { expect, test } from "vitest";
-import { profileSchema, signInSchema, signUpSchema } from "./credentials";
+import {
+  passwordChangeSchema,
+  profileSchema,
+  signInSchema,
+  signUpSchema,
+} from "./credentials";
 
 const valid = {
   name: "山田",
@@ -24,6 +29,15 @@ test.each([
   const result = signUpSchema.safeParse({ ...valid, [field]: value });
 
   expect(result.error?.issues.map(({ path }) => path[0])).toEqual([field]);
+});
+
+test("a new password follows the sign-up rules, the current one does not", () => {
+  const parse = (currentPassword: string, newPassword: string) =>
+    passwordChangeSchema.safeParse({ currentPassword, newPassword }).success;
+
+  expect(parse("old", valid.password)).toBe(true);
+  expect(parse("old", "x".repeat(11))).toBe(false);
+  expect(parse("", valid.password)).toBe(false);
 });
 
 test("keeps surrounding spaces in passwords", () => {

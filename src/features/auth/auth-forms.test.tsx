@@ -3,6 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { authClient } from "./auth-client";
+import { PasswordChangeForm } from "./password-change-form";
 import { reloadAtHome } from "./reload-at-home";
 import { SignInForm } from "./sign-in-form";
 import { SignOutButton } from "./sign-out-button";
@@ -17,12 +18,14 @@ vi.mock("./auth-client", () => ({
     signIn: { email: vi.fn() },
     signUp: { email: vi.fn() },
     signOut: vi.fn(),
+    changePassword: vi.fn(),
   },
 }));
 
 const signIn = vi.mocked(authClient.signIn.email);
 const signUp = vi.mocked(authClient.signUp.email);
 const signOut = vi.mocked(authClient.signOut);
+const changePassword = vi.mocked(authClient.changePassword);
 const PASSWORD = "long-enough-password";
 
 const field = (label: string) =>
@@ -130,6 +133,51 @@ test("sends valid sign-up input", async () => {
     password: PASSWORD,
   });
   expect(router.replace).toHaveBeenCalledWith("/");
+});
+
+async function fillPasswordChange(): Promise<void> {
+  await userEvent.type(field("現在のパスワード"), "current");
+  await userEvent.type(field("新しいパスワード"), PASSWORD);
+}
+
+test("changes the password, ends other sessions, and confirms it", async () => {
+  changePassword.mockResolvedValue({ data: {}, error: null });
+  render(<PasswordChangeForm email="user@example.com" />);
+
+  // Screen readers only announce changes to a region that already exists.
+  expect(screen.getByRole("status").textContent).toBe("");
+  // Tells password managers which saved account to update.
+  const username = document.querySelector<HTMLInputElement>(
+    'input[autocomplete="username"]',
+  );
+  expect(username?.value).toBe("user@example.com");
+
+  await fillPasswordChange();
+  await submit("変更する");
+
+  expect(changePassword).toHaveBeenCalledWith({
+    currentPassword: "current",
+    newPassword: PASSWORD,
+    revokeOtherSessions: true,
+  });
+  expect(screen.getByRole("status").textContent).toContain("変更しました");
+  expect(field("現在のパスワード").value).toBe("");
+  expect(field("新しいパスワード").value).toBe("");
+  expect(router.replace).not.toHaveBeenCalled();
+});
+
+test("explains a wrong current password", async () => {
+  changePassword.mockResolvedValue({
+    data: null,
+    error: { status: 400, code: "INVALID_PASSWORD" },
+  });
+  render(<PasswordChangeForm email="user@example.com" />);
+
+  await fillPasswordChange();
+  await submit("変更する");
+
+  expect(screen.getByRole("alert").textContent).toContain("現在のパスワード");
+  expect(screen.getByRole("status").textContent).toBe("");
 });
 
 test("reloads the whole page after signing out", async () => {

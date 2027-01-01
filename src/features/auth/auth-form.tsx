@@ -19,6 +19,10 @@ interface AuthFormProps<Schema extends z.ZodObject> {
   send: (values: z.infer<Schema>) => Promise<{ error: AuthError | null }>;
   fields: readonly Field[];
   submitLabel: string;
+  /** Shown in place after success. Without it, the home page opens. */
+  successMessage?: string;
+  /** Tells password managers which saved account the form belongs to. */
+  username?: string;
 }
 
 interface TextFieldProps {
@@ -70,11 +74,11 @@ export function AuthForm<Schema extends z.ZodObject>({
   send,
   fields,
   submitLabel,
+  successMessage,
+  username,
 }: AuthFormProps<Schema>): ReactNode {
-  const { fieldErrors, formError, isPending, handleSubmit } = useAuthForm(
-    schema,
-    send,
-  );
+  const { fieldErrors, formError, isComplete, isPending, handleSubmit } =
+    useAuthForm({ schema, send, staysOnPage: Boolean(successMessage) });
 
   return (
     // method="post" keeps the password out of the URL if the form is submitted
@@ -86,6 +90,15 @@ export function AuthForm<Schema extends z.ZodObject>({
       onSubmit={handleSubmit}
       className={styles.form}
     >
+      {username && (
+        <input
+          type="text"
+          autoComplete="username"
+          value={username}
+          readOnly
+          hidden
+        />
+      )}
       {fields.map((field) => (
         <TextField
           key={field.name}
@@ -98,9 +111,14 @@ export function AuthForm<Schema extends z.ZodObject>({
           {formError}
         </p>
       )}
-      <button type="submit" aria-disabled={isPending}>
-        {isPending ? "送信中…" : submitLabel}
-      </button>
+      <div>
+        <p role="status" className={styles.status}>
+          {isComplete && successMessage}
+        </p>
+        <button type="submit" aria-disabled={isPending}>
+          {isPending ? "送信中…" : submitLabel}
+        </button>
+      </div>
     </form>
   );
 }

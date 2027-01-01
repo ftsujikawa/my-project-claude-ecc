@@ -43,6 +43,10 @@ export const auth = betterAuth({
     minPasswordLength: MIN_PASSWORD_LENGTH,
     maxPasswordLength: MAX_PASSWORD_LENGTH,
   },
+  // Both would sign a new JWT from the old one without reading the database,
+  // which would let a revoked session renew itself. Anything that replaces
+  // them has to check the session with disableCookieCache first.
+  disabledPaths: ["/update-user", "/update-session"],
   databaseHooks: {
     user: {
       create: { before: (user) => validateProfile(profileSchema, user) },

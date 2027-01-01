@@ -26,20 +26,31 @@ export const profileSchema = z.object({
   image: z.null({ error: "画像は設定できません" }).optional(),
 });
 
+const newPassword = z
+  .string()
+  .min(MIN_PASSWORD_LENGTH, {
+    error: `パスワードは ${MIN_PASSWORD_LENGTH} 文字以上で入力してください`,
+  })
+  .max(MAX_PASSWORD_LENGTH, {
+    error: `パスワードは ${MAX_PASSWORD_LENGTH} 文字以内で入力してください`,
+  });
+
+const existingPassword = z
+  .string()
+  .min(1, { error: "パスワードを入力してください" });
+
 export const signInSchema = z.object({
   email,
-  password: z.string().min(1, { error: "パスワードを入力してください" }),
+  password: existingPassword,
 });
 
 export const signUpSchema = z.object({
   name: profileSchema.shape.name,
   email,
-  password: z
-    .string()
-    .min(MIN_PASSWORD_LENGTH, {
-      error: `パスワードは ${MIN_PASSWORD_LENGTH} 文字以上で入力してください`,
-    })
-    .max(MAX_PASSWORD_LENGTH, {
-      error: `パスワードは ${MAX_PASSWORD_LENGTH} 文字以内で入力してください`,
-    }),
+  password: newPassword,
+});
+
+export const passwordChangeSchema = z.object({
+  currentPassword: existingPassword,
+  newPassword,
 });

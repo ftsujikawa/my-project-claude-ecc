@@ -1,7 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, describe, expect, test } from "vitest";
 import { pool } from "@/db/client";
+import { auth } from "@/lib/auth";
 import {
+  cookieHeader,
   postAuth,
   readSession,
   receivedCookies,
@@ -38,13 +40,12 @@ describe("server-side limits", () => {
   test("a profile update refuses a long name", async () => {
     const { cookies } = await signUp();
 
-    const response = await postAuth(
-      "/update-user",
-      { name: "a".repeat(101) },
-      cookies,
-    );
+    const update = auth.api.updateUser({
+      body: { name: "a".repeat(101) },
+      headers: new Headers({ cookie: cookieHeader(cookies) }),
+    });
 
-    expect(response.status).toBe(400);
+    await expect(update).rejects.toMatchObject({ statusCode: 400 });
   });
 });
 

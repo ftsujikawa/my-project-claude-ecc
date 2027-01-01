@@ -52,6 +52,24 @@ nav {
   gap: 1rem;
 }
 
+dl {
+  display: grid;
+  gap: 0.25rem;
+}
+
+dt {
+  font-size: 0.875rem;
+  opacity: 0.75;
+}
+
+dd {
+  overflow-wrap: anywhere;
+}
+
+dd + dt {
+  margin-top: 0.75rem;
+}
+
 a {
   color: inherit;
 }

@@ -1,11 +1,10 @@
-import { headers } from "next/headers";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { auth } from "@/lib/auth";
+import { getCurrentSession } from "@/lib/session";
 import { SignOutButton } from "./sign-out-button";
 
 export async function SessionStatus(): Promise<ReactNode> {
-  const session = await auth.api.getSession({ headers: await headers() });
+  const session = await getCurrentSession();
 
   if (!session) {
     return (
@@ -18,6 +17,9 @@ export async function SessionStatus(): Promise<ReactNode> {
   return (
     <>
       <p>{session.user.name} さんとしてログイン中</p>
+      <nav>
+        <Link href="/account">アカウント</Link>
+      </nav>
       <SignOutButton />
     </>
   );

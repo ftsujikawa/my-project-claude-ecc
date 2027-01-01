@@ -18,6 +18,7 @@ export default defineConfig({
       include: [
         "src/lib/**/*.ts",
         "src/db/**/*.ts",
+        "src/app/api/account/**/*.ts",
         "src/features/**/*.{ts,tsx}",
         "src/proxy.ts",
       ],

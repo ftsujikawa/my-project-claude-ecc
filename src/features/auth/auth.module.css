@@ -17,3 +17,7 @@
   color: var(--error);
   font-size: 0.875rem;
 }
+
+.status:not(:empty) {
+  margin-bottom: 1.25rem;
+}

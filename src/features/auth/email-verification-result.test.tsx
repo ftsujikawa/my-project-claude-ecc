@@ -10,7 +10,7 @@ test.each([
   [
     "a refused link",
     { verified: "1", error: "TOKEN_EXPIRED" },
-    "確認が済んでいない場合は、新しい確認メールを送ります",
+    "確認が済んでいない場合は、新しい確認メールを送ります(1 時間に 3 通まで)",
   ],
   ["a visit without a link", {}, "確認メールのリンクを開いてください"],
 ])("explains %s", async (_case, searchParams, message) => {

@@ -8,6 +8,7 @@ const IGNORE_NOTICE =
 
 export function verificationMail(to: string, link: string): Mail {
   return {
+    kind: "verification",
     to,
     subject: "メールアドレスの確認",
     text: `My Project への登録を受け付けました。
@@ -24,6 +25,7 @@ ${link}
 
 export function alreadyRegisteredMail(to: string, signInLink: string): Mail {
   return {
+    kind: "already-registered",
     to,
     subject: "登録済みのメールアドレスです",
     text: `このメールアドレスで新規登録の操作がありましたが、すでに登録されています。
@@ -39,6 +41,7 @@ ${IGNORE_NOTICE}
 
 export function passwordResetMail(to: string, link: string): Mail {
   return {
+    kind: "password-reset",
     to,
     subject: "パスワードの再設定",
     text: `パスワードの再設定を受け付けました。

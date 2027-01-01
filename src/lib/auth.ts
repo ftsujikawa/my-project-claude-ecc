@@ -18,11 +18,7 @@ import { parseEnv } from "./env";
 import { hideUnverifiedEmail } from "./hide-unverified-email";
 import { sendMailAfterResponse } from "./mailer";
 import { refuseOutdatedChange, refuseOutdatedSignIn } from "./password-races";
-import {
-  allowResetLink,
-  cancelResetLinks,
-  finishPasswordReset,
-} from "./password-reset";
+import { cancelResetLinks, finishPasswordReset } from "./password-reset";
 
 const MINUTE = 60;
 const HOUR = 60 * MINUTE;
@@ -56,11 +52,25 @@ function withDestination(link: string, path: string): string {
   return url.href;
 }
 
+const LONE_SURROGATE = /\p{Cs}/u;
+
+/**
+ * Better Auth fails on these, but only after looking the email up, so the
+ * failure would reveal whether it is registered.
+ */
+function refuseBrokenText(body: unknown): void {
+  const isBroken = Object.values(body ?? {}).some(
+    (value) => typeof value === "string" && LONE_SURROGATE.test(value),
+  );
+  if (isBroken) throw new APIError("BAD_REQUEST", { code: "INVALID_TEXT" });
+}
+
 /**
  * Better Auth looks the email up before the database hooks run. Without this,
  * a bad name would only be refused for emails that are not registered yet.
  */
-const validateSignUp = createAuthMiddleware(async (ctx) => {
+const validateInput = createAuthMiddleware(async (ctx) => {
+  refuseBrokenText(ctx.body);
   if (ctx.path !== "/sign-up/email") return;
   const { data } = await validateProfile(profileSchema, ctx.body);
   return { context: { body: { ...ctx.body, ...data } } };
@@ -71,6 +81,13 @@ export const auth = betterAuth({
   secret: env.BETTER_AUTH_SECRET,
   database: drizzleAdapter(db, { provider: "pg", schema, transaction: true }),
   logger: { log: logAuthEvent },
+  // Shared by all servers and kept across restarts, unlike the default.
+  rateLimit: {
+    storage: "database",
+    // Limits are stored with the path, which contains the token here. Tokens
+    // are too long to guess, so this path needs no limit.
+    customRules: { "/reset-password/*": false },
+  },
   emailAndPassword: {
     enabled: true,
     minPasswordLength: MIN_PASSWORD_LENGTH,
@@ -79,13 +96,16 @@ export const auth = betterAuth({
     requireEmailVerification: true,
     onExistingUserSignUp: async ({ user }) => {
       const signInLink = `${env.BETTER_AUTH_URL}/sign-in`;
-      sendMailAfterResponse(alreadyRegisteredMail(user.email, signInLink));
+      sendMailAfterResponse(
+        user.id,
+        alreadyRegisteredMail(user.email, signInLink),
+      );
     },
     resetPasswordTokenExpiresIn: HOUR,
     revokeSessionsOnPasswordReset: true,
     sendResetPassword: async ({ user, url }) => {
       const link = withDestination(url, RESET_PASSWORD_PATH);
-      sendMailAfterResponse(passwordResetMail(user.email, link));
+      sendMailAfterResponse(user.id, passwordResetMail(user.email, link));
     },
     onPasswordReset: ({ user }) => finishPasswordReset(user.id),
   },
@@ -96,12 +116,12 @@ export const auth = betterAuth({
     sendOnSignIn: true,
     sendVerificationEmail: async ({ user, url }) => {
       const link = withDestination(url, EMAIL_VERIFIED_PATH);
-      sendMailAfterResponse(verificationMail(user.email, link));
+      sendMailAfterResponse(user.id, verificationMail(user.email, link));
     },
   },
   // Otherwise a leaked database would contain working reset links.
   verification: { storeIdentifier: "hashed" },
-  hooks: { before: validateSignUp },
+  hooks: { before: validateInput },
   plugins: [hideUnverifiedEmail],
   disabledPaths: [
     // Both would sign a new JWT from the old one without reading the database,
@@ -121,7 +141,6 @@ export const auth = betterAuth({
       update: { before: refuseOutdatedChange, after: cancelResetLinks },
     },
     session: { create: { after: refuseOutdatedSignIn } },
-    verification: { create: { before: allowResetLink } },
   },
   session: {
     expiresIn: 7 * DAY,

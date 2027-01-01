@@ -22,8 +22,9 @@ export const profileSchema = z.object({
     .max(MAX_NAME_LENGTH, {
       error: `名前は ${MAX_NAME_LENGTH} 文字以内で入力してください`,
     })
-    // PostgreSQL rejects NUL, which would only fail for unregistered emails.
-    .regex(/^\P{Cc}*$/u, { error: "名前に使用できない文字が含まれています" }),
+    // PostgreSQL rejects NUL and replaces lone surrogates, which would only
+    // show for unregistered emails.
+    .regex(/^[^\p{Cc}\p{Cs}]*$/u, { error: "名前に使用できない文字が含まれています" }),
   email: email.optional(),
   image: z.null({ error: "画像は設定できません" }).optional(),
 });

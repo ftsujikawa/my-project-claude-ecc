@@ -72,6 +72,13 @@ describe("parseEnv", () => {
     expect(() => parseEnv({ ...validEnv, [name]: value })).toThrow(name);
   });
 
+  test("rejects BETTER_AUTH_SECRETS, which would replace the secret", () => {
+    const env = { ...validEnv, BETTER_AUTH_SECRETS: "1:hidden-value" };
+
+    expect(() => parseEnv(env)).toThrow("BETTER_AUTH_SECRETS");
+    expect(() => parseEnv(env)).not.toThrow("hidden-value");
+  });
+
   test("rejects an app URL that is not http or https", () => {
     const source = { ...validEnv, BETTER_AUTH_URL: "ftp://localhost" };
 

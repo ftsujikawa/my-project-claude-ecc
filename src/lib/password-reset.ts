@@ -1,29 +1,10 @@
 import type { GenericEndpointContext } from "better-auth";
-import { and, eq, gt } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { db } from "@/db/client";
 import { session, user, verification } from "@/db/schema";
 
-/** Anyone can request links for any address, so this also limits the mails. */
-const MAX_ACTIVE_LINKS = 3;
-
 // Password resets are the only verification values this app stores, and their
 // value is the user's ID. Anything else stored there has to be told apart here.
-
-/**
- * Better Auth gives its usual answer when this returns false, but sends no
- * mail. The earlier links stay valid, so nobody can lock the owner out.
- */
-export async function allowResetLink({
-  value: userId,
-}: {
-  value: string;
-}): Promise<false | undefined> {
-  const activeLinks = await db.$count(
-    verification,
-    and(eq(verification.value, userId), gt(verification.expiresAt, new Date())),
-  );
-  return activeLinks >= MAX_ACTIVE_LINKS ? false : undefined;
-}
 
 /** Links from before a password change must not be able to undo it. */
 export async function cancelResetLinks(

@@ -5,7 +5,7 @@ loadEnvConfig(process.cwd());
 
 export default defineConfig({
   dialect: "postgresql",
-  schema: "./src/db/schema.ts",
+  schema: ["./src/db/schema.ts", "./src/db/mail-quota.ts"],
   out: "./drizzle",
   dbCredentials: { url: process.env.APP_DATABASE_URL ?? "" },
 });

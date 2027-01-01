@@ -148,7 +148,7 @@ describe("registering an address that is already taken", () => {
     expect((await signIn(owner)).status).toBe(200);
   });
 
-  test.each([{ name: " " }, { name: "a\u0000" }, { image: "https://example.com/a.png" }])(
+  test.each([{ name: " " }, { name: "a\u0000" }, { name: "a\ud800" }, { image: "https://example.com/a.png" }])(
     "refuses %j like for a new one",
     async (override) => {
       const owner = newUser();

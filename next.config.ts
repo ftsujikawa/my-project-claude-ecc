@@ -6,6 +6,18 @@ const nextConfig: NextConfig = {
   agentRules: false,
   cacheComponents: true,
   partialPrefetching: true,
+  headers: async () => [
+    {
+      source: "/:path*",
+      headers: [
+        // Other sites must not overlay these pages to steal clicks.
+        { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+        // Browsers ignore this over http, so localhost is not affected.
+        { key: "Strict-Transport-Security", value: "max-age=31536000" },
+        { key: "X-Content-Type-Options", value: "nosniff" },
+      ],
+    },
+  ],
 };
 
 export default nextConfig;

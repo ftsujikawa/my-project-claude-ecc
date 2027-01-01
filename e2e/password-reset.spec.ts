@@ -1,5 +1,20 @@
+import { Client } from "pg";
+import { testDatabaseUrl } from "../test/database";
 import { linkIn, receiveMails } from "../test/mailbox";
 import { expect, newUser, signInNewUser, test } from "./fixtures";
+
+async function rateLimitKeys(): Promise<string> {
+  const connectionString = testDatabaseUrl(process.env.APP_DATABASE_URL);
+  const client = new Client({ connectionString });
+  await client.connect();
+  try {
+    const { rows } = await client.query("select key from rate_limit");
+    expect(rows.length).toBeGreaterThan(0);
+    return JSON.stringify(rows);
+  } finally {
+    await client.end();
+  }
+}
 
 test("resets a forgotten password and ends the open session", async ({
   page,
@@ -28,6 +43,8 @@ test("resets a forgotten password and ends the open session", async ({
     "content",
     "no-referrer",
   );
+  const token = new URL(page.url()).searchParams.get("token")!;
+  expect(await rateLimitKeys()).not.toContain(token);
   await page.getByLabel("新しいパスワード").fill(password);
   await page.getByRole("button", { name: "再設定する" }).click();
   await expect(page.getByText("パスワードを再設定しました")).toBeVisible();

@@ -10,7 +10,7 @@ interface EmailVerificationResultProps {
 
 function resultMessage(hasError: boolean, isVerified: boolean): string {
   if (hasError) {
-    return "リンクの有効期限が切れているか、正しくありません。ログインしてください。確認が済んでいない場合は、新しい確認メールを送ります。";
+    return "リンクの有効期限が切れているか、正しくありません。ログインしてください。確認が済んでいない場合は、新しい確認メールを送ります(1 時間に 3 通まで)。";
   }
   if (isVerified) {
     return "メールアドレスを確認しました。ログインしてください。";

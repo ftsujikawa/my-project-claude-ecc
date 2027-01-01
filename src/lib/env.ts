@@ -23,6 +23,10 @@ const envSchema = z.object({
     .min(MIN_SECRET_LENGTH, {
       error: `must be at least ${MIN_SECRET_LENGTH} characters`,
     }),
+  // Better Auth would read this by itself and ignore BETTER_AUTH_SECRET.
+  BETTER_AUTH_SECRETS: z
+    .undefined({ error: "must not be set; use BETTER_AUTH_SECRET" })
+    .optional(),
   BETTER_AUTH_URL: z
     .url({
       protocol: /^https?$/,

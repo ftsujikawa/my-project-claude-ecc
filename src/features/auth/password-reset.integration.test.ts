@@ -4,6 +4,7 @@ import { after } from "next/server";
 import { afterAll, afterEach, describe, expect, test, vi } from "vitest";
 import { db, pool } from "@/db/client";
 import { user, verification } from "@/db/schema";
+import { finishAfterTasks } from "../../../test/after-tasks";
 import {
   newUser,
   openLink,
@@ -16,7 +17,7 @@ import {
 import { linkIn, receiveMails } from "../../../test/mailbox";
 
 const LINK_LIFETIME_MS = 60 * 60 * 1000;
-const MAX_ACTIVE_LINKS = 3;
+const MAX_MAILS = 3;
 
 const requestReset = (email: string, redirectTo?: string) =>
   postAuth("/request-password-reset", { email, redirectTo });
@@ -153,37 +154,20 @@ describe("requesting a link", () => {
     expect(after).not.toHaveBeenCalled();
   });
 
-  test("stops mailing at the limit but keeps the earlier links", async () => {
+  test("answers as usual at the mail limit and keeps earlier links", async () => {
     const { email } = await confirmedUser();
     const first = await requestLink(email, 1);
     const allowed = await requestReset(email);
     await requestReset(email);
-    await receiveMails(email, 1 + MAX_ACTIVE_LINKS);
-    vi.mocked(after).mockClear();
 
     const refused = await requestReset(email);
 
-    expect(after).not.toHaveBeenCalled();
+    await finishAfterTasks();
+    await receiveMails(email, 1 + MAX_MAILS);
     expect(refused.status).toBe(allowed.status);
     expect(await refused.text()).toBe(await allowed.text());
     const token = await tokenFrom(first);
     expect((await resetPassword(token, randomUUID())).status).toBe(200);
-  });
-
-  test("mails again once the earlier links have expired", async () => {
-    const { email } = await confirmedUser();
-    for (let count = 0; count < MAX_ACTIVE_LINKS; count++) {
-      await requestReset(email);
-    }
-    vi.useFakeTimers({
-      toFake: ["Date"],
-      now: Date.now() + LINK_LIFETIME_MS + 1000,
-    });
-    vi.mocked(after).mockClear();
-
-    await requestReset(email);
-
-    expect(after).toHaveBeenCalledTimes(1);
   });
 
   test("does not store a usable token", async () => {

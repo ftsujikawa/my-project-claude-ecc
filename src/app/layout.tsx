@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -6,7 +7,9 @@ export const metadata: Metadata = {
   description: "メールアドレスとパスワードで利用できる Web アプリ",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  // Pages built in advance could not contain the nonce of the security policy.
+  await connection();
   return (
     <html lang="ja">
       <body>{children}</body>

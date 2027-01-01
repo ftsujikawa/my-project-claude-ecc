@@ -10,7 +10,7 @@ import {
 
 const SESSION_JWT = "better-auth.session_data";
 
-// Next.js keeps visited pages mounted but hidden, so match visible fields only.
+// Next.js can keep visited pages mounted but hidden, so match visible fields.
 const field = (page: Page, label: string) =>
   page.getByLabel(label, { exact: true }).filter({ visible: true });
 

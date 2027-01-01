@@ -122,7 +122,8 @@ E2E テストの初回実行前に、`npx playwright install chromium` が必要
 | `src/app/account/` | ログインが必要なページ |
 | `src/app/api/account/` | ログインが必要な API |
 | `src/app/api/auth/` | 認証の API |
-| `src/proxy.ts` | ページ表示時の JWT の更新(アクセス制御ではない) |
+| `src/proxy.ts` | ページ表示時の JWT の更新と CSP の設定(アクセス制御ではない) |
+| `src/lib/content-security-policy.ts` | CSP の内容 |
 | `src/lib/env.ts` | 環境変数の検証 |
 | `src/lib/startup.ts` | 設定に不備があるときの終了処理 |
 | `src/instrumentation.ts` | サーバー起動時に一度だけ実行される処理 |
@@ -260,6 +261,9 @@ E2E テストの初回実行前に、`npx playwright install chromium` が必要
 - 認証 API は、使うものだけを `src/lib/auth-handler.ts` で公開する。Better Auth の機能を追加するときは、ここにパスを追加する
 - 認証 API は、16 KB を超える入力を読み込まずに拒否する(413)
 - 別サイトからの操作は、Cookie の `SameSite=Lax` と、Better Auth による `Origin` の確認で拒否する。自作の API に変更操作を追加する場合は、`Origin` の確認も必要
+- CSP で、アクセスごとに変わるナンスを付けたスクリプトだけを動かす。不正なスクリプトが入り込んでも、実行と外部への通信を防ぐ
+- ナンスを入れるため、ページは事前に生成せず毎回作る。Next.js の `cacheComponents` は両立しないので有効にしない
+- CSP により、`style` 属性、埋め込みの `<style>`、外部の画像やスクリプトは使えない。スタイルは CSS ファイルに書き、外部のサービスを使う場合は `src/lib/content-security-policy.ts` で許可する
 - メールには、名前など第三者が入力できる内容を載せない
 - メールは応答を返した後に一度だけ送信する。失敗はログ(`Mail delivery failed`)に残るだけで、自動では再送しない
 

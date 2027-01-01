@@ -59,7 +59,7 @@ function TextField({ field, error }: TextFieldProps): ReactNode {
   );
 }
 
-/** Next.js keeps pages mounted after navigation, along with their input. */
+/** With cacheComponents, Next.js keeps visited pages and their input mounted. */
 function clearPasswordsOnHide(form: HTMLFormElement): () => void {
   return () => {
     const passwords = form.querySelectorAll<HTMLInputElement>(

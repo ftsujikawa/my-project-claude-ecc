@@ -7,7 +7,9 @@ test("shows the home page", async ({ page }) => {
     page.getByRole("heading", { level: 1, name: "My Project" }),
   ).toBeVisible();
   const headers = response!.headers();
-  expect(headers["content-security-policy"]).toBe("frame-ancestors 'none'");
+  expect(headers["content-security-policy"]).toContain(
+    "frame-ancestors 'none'",
+  );
   expect(headers["strict-transport-security"]).toBe("max-age=31536000");
   expect(headers["x-content-type-options"]).toBe("nosniff");
   expect(headers["x-powered-by"]).toBeUndefined();

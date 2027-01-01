@@ -8,7 +8,7 @@ import {
   type User,
 } from "./fixtures";
 
-// Next.js keeps visited pages mounted but hidden, so match visible fields only.
+// Next.js can keep visited pages mounted but hidden, so match visible fields.
 const field = (page: Page, label: string) =>
   page.getByLabel(label).filter({ visible: true });
 

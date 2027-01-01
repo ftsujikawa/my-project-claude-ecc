@@ -56,3 +56,27 @@ test("still serves the page when the session lookup fails", async () => {
   expect(response.status).toBe(200);
   expect(log).toHaveBeenCalledWith("Session refresh failed:", "db down");
 });
+
+const CSP = "content-security-policy";
+
+test("gives every response its own nonce and passes it to Next.js", async () => {
+  const [first, second] = await Promise.all([
+    proxy(pageRequest({})),
+    proxy(pageRequest({})),
+  ]);
+
+  const policy = first.headers.get(CSP);
+  expect(policy).toMatch(/'nonce-[A-Za-z0-9+/=]{20,}'/);
+  expect(first.headers.get(`x-middleware-request-${CSP}`)).toBe(policy);
+  expect(second.headers.get(CSP)).not.toBe(policy);
+});
+
+test("ignores a policy sent by the visitor", async () => {
+  const request = new NextRequest("http://localhost:3000/", {
+    headers: { [CSP]: "script-src 'nonce-chosen-by-attacker'" },
+  });
+
+  const { headers } = await proxy(request);
+
+  expect(JSON.stringify([...headers])).not.toContain("chosen-by-attacker");
+});

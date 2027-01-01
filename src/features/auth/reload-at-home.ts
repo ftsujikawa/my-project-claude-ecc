@@ -1,6 +1,6 @@
 /**
- * Loads the home page from scratch. Next.js keeps visited pages mounted, so a
- * client-side refresh would leave the previous user's input in them.
+ * Loads the home page from scratch, so that nothing the previous user saw or
+ * typed stays in the memory of the open page.
  */
 export function reloadAtHome(): void {
   window.location.replace("/");

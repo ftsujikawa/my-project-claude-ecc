@@ -49,7 +49,7 @@ export function useAuthForm<Schema extends z.ZodObject>(
   const [isComplete, setIsComplete] = useState(false);
   const [isPending, setIsPending] = useState(false);
 
-  // Next.js keeps the page mounted after navigation, so old messages would
+  // With cacheComponents, Next.js keeps visited pages mounted, so messages would
   // still be there on the next visit. This cleanup runs when it is hidden.
   useLayoutEffect(
     () => () => {
@@ -77,7 +77,7 @@ export function useAuthForm<Schema extends z.ZodObject>(
     try {
       const { error } = await send(input.data);
       if (error) return setFormError(authErrorMessage(error));
-      // Next.js keeps visited pages mounted, so the password must be cleared.
+      // The page can stay mounted, so the password must be cleared.
       form.reset();
       if (staysOnPage) return setIsComplete(true);
       router.replace(SIGNED_IN_PATH);

@@ -19,7 +19,7 @@ interface AuthFormProps<Schema extends z.ZodObject> {
   send: (values: z.infer<Schema>) => Promise<{ error: AuthError | null }>;
   fields: readonly Field[];
   submitLabel: string;
-  /** Shown in place after success. Without it, the home page opens. */
+  /** Shown in place after success. Without it, the signed-in page opens. */
   successMessage?: string;
   /** Tells password managers which saved account the form belongs to. */
   username?: string;

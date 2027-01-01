@@ -2,6 +2,7 @@
   --background: #ffffff;
   --foreground: #171717;
   --error: #b42318;
+  --success: #067647;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -9,6 +10,7 @@
     --background: #0a0a0a;
     --foreground: #ededed;
     --error: #ff9a8f;
+    --success: #47cd89;
   }
 }
 

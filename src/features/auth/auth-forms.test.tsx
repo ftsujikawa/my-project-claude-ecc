@@ -41,7 +41,7 @@ async function fillSignIn(): Promise<void> {
 beforeEach(() => vi.resetAllMocks());
 afterEach(cleanup);
 
-test("signs in, clears the password, and opens the home page", async () => {
+test("signs in, clears the password, and opens the success page", async () => {
   signIn.mockResolvedValue({ data: {}, error: null });
   render(<SignInForm />);
 
@@ -52,7 +52,7 @@ test("signs in, clears the password, and opens the home page", async () => {
     email: "user@example.com",
     password: PASSWORD,
   });
-  expect(router.replace).toHaveBeenCalledWith("/");
+  expect(router.replace).toHaveBeenCalledWith("/signed-in");
   expect(router.refresh).toHaveBeenCalled();
   expect(field("パスワード").value).toBe("");
 });

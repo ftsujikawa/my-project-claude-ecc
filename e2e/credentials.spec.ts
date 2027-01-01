@@ -49,6 +49,10 @@ test("signs up, confirms the email, signs in, and signs out", async ({
 
   await page.getByRole("link", { name: "ログイン" }).click();
   await signIn(page, user);
+  await expect(page).toHaveURL("/signed-in");
+  await expect(
+    page.getByRole("heading", { name: "ログインしました" }),
+  ).toBeVisible();
   await expect(greeting(page, user)).toBeVisible();
 
   await page.getByRole("button", { name: "ログアウト" }).click();

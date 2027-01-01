@@ -94,6 +94,7 @@ E2E テストの初回実行前に、`npx playwright install chromium` が必要
 | `src/lib/mail-quota.ts` | 利用者ごとのメール送信数の制限 |
 | `src/lib/password-reset.ts` | パスワード再設定の後処理と、残りのリンクの無効化 |
 | `src/lib/password-races.ts` | パスワードの再設定と同時に行われた、古いパスワードでの操作の拒否 |
+| `src/app/signed-in/` | ログイン直後に表示する「ログインしました」画面 |
 | `src/app/account/` | ログインが必要なページ |
 | `src/app/api/account/` | ログインが必要な API |
 | `src/app/api/auth/` | 認証の API |

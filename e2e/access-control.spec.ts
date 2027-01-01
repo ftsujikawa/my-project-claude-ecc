@@ -24,7 +24,7 @@ function signInStatus(page: Page, user: User, origin: string): Promise<number> {
     .then((response) => response.status());
 }
 
-for (const path of ["/account", "/account/password"]) {
+for (const path of ["/account", "/account/password", "/signed-in"]) {
   test(`${path} sends visitors to the sign-in page`, async ({ page }) => {
     await page.goto(path);
 

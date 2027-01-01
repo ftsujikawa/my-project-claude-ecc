@@ -9,6 +9,8 @@ import {
   UNAVAILABLE_MESSAGE,
 } from "./auth-errors";
 
+const SIGNED_IN_PATH = "/signed-in";
+
 type FieldErrors = Readonly<Record<string, string[] | undefined>>;
 
 interface AuthForm {
@@ -33,7 +35,7 @@ function focusFirstInvalidField(
 interface AuthFormOptions<Schema extends z.ZodObject> {
   schema: Schema;
   send: (values: z.infer<Schema>) => Promise<{ error: AuthError | null }>;
-  /** Stay on the page after success instead of opening the home page. */
+  /** Stay on the page after success instead of opening the signed-in page. */
   staysOnPage: boolean;
 }
 
@@ -78,7 +80,7 @@ export function useAuthForm<Schema extends z.ZodObject>(
       // Next.js keeps visited pages mounted, so the password must be cleared.
       form.reset();
       if (staysOnPage) return setIsComplete(true);
-      router.replace("/");
+      router.replace(SIGNED_IN_PATH);
       router.refresh();
     } catch {
       setFormError(UNAVAILABLE_MESSAGE);

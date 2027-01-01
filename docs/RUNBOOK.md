@@ -61,13 +61,14 @@ curl -s -o /dev/null -w '%{http_code}\n' \
 |---|---|---|
 | `Invalid environment variables` | 設定の不備で起動を中止した | 続けて表示される変数を直す |
 | `Failed query` | DB の処理に失敗した | 「認証 API が 500 を返す」を参照 |
+| `Session lookup failed` | ログインの確認に失敗し、ページや API がエラーになった | 直前の `Failed query` を確認する |
 | `Idle PostgreSQL connection failed` | 待機中の DB 接続が切れた | 続く場合は DB とネットワークを確認する |
 | `Session refresh failed` | ページ表示時に JWT を更新できなかった | DB の状態を確認する |
 | `Failed to delete session from database` | ログアウトしたセッションが DB に残った | DB を復旧し、残ったセッションを削除する |
 | `Mail delivery failed` | メールを送れなかった(自動では再送しない) | 「メールが届かない」を参照 |
 | `Mail limit reached` | 利用者ごとの送信数の上限に達した | 多発する場合は、悪用されていないか確認する |
 
-**ログは個人情報を含むものとして扱ってください。** 認証 API の処理中に DB の障害が起きると、`# SERVER_ERROR:` で始まるログに、入力されたメールアドレスなど SQL の値がそのまま出力されます。アプリ側のログの除去処理は、この出力には効きません。
+メールアドレスやトークンなど SQL の値は、ログに出ないようにしています(`params: [hidden]` と表示されます)。`# SERVER_ERROR:` で始まるログが出た場合は、この処理を通らず値が残っているおそれがあるため、原因を調べてください。
 
 ## よくある問題
 

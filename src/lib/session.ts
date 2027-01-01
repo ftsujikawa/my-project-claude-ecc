@@ -13,14 +13,26 @@ interface SessionOptions {
   checkDatabase?: boolean;
 }
 
+/**
+ * Next.js prints uncaught errors with their causes, and here those contain the
+ * session token. Better Auth has already logged the details without it.
+ */
+async function findSession(requestHeaders: Headers, checkDatabase: boolean) {
+  try {
+    return await auth.api.getSession({
+      headers: requestHeaders,
+      query: { disableCookieCache: checkDatabase },
+    });
+  } catch {
+    throw new Error("Session lookup failed");
+  }
+}
+
 /** For API routes, which answer 401 when this returns null. */
 export async function getCurrentSession({
   checkDatabase = false,
 }: SessionOptions = {}): Promise<CurrentSession | null> {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-    query: { disableCookieCache: checkDatabase },
-  });
+  const session = await findSession(await headers(), checkDatabase);
   if (!session) return null;
 
   // The full session also holds its token and IP address. Keep those here.

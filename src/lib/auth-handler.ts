@@ -1,5 +1,6 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import { auth } from "./auth";
+import { logAuthEvent } from "./auth-logger";
 
 const BASE_PATH = "/api/auth";
 const SIGN_UP_PATH = `${BASE_PATH}/sign-up/email`;
@@ -24,6 +25,25 @@ const EVEN_TIME_PATHS = [SIGN_UP_PATH, RESET_REQUEST_PATH];
 const MIN_DURATION_MS = 500;
 const NOT_FOUND = 404;
 const UNPROCESSABLE = 422;
+const SERVER_ERROR = 500;
+
+type Answer = (request: Request) => Promise<Response>;
+
+/**
+ * Better Auth throws unexpected errors because of onAPIError.throw. They hold
+ * SQL values, such as emails, so Next.js must not get to print them either.
+ */
+async function answerSafely(
+  answer: Answer,
+  request: Request,
+): Promise<Response> {
+  try {
+    return await answer(request);
+  } catch (error) {
+    logAuthEvent("error", "Request failed", error);
+    return new Response(null, { status: SERVER_ERROR });
+  }
+}
 
 /** Better Auth accepts both formats for signing up. */
 async function parseBody(request: Request) {
@@ -55,7 +75,7 @@ export async function handleAuthGet(request: Request): Promise<Response> {
   const isServed =
     GET_PATHS.includes(pathname) || pathname.startsWith(RESET_LINK_PREFIX);
   return isServed
-    ? auth.handler(request)
+    ? answerSafely(auth.handler, request)
     : new Response(null, { status: NOT_FOUND });
 }
 
@@ -65,11 +85,13 @@ export async function handleAuthPost(request: Request): Promise<Response> {
   if (!POST_PATHS.includes(pathname)) {
     return new Response(null, { status: NOT_FOUND });
   }
-  if (!EVEN_TIME_PATHS.includes(pathname)) return auth.handler(request);
+  if (!EVEN_TIME_PATHS.includes(pathname)) {
+    return answerSafely(auth.handler, request);
+  }
 
   const answer = pathname === SIGN_UP_PATH ? signUp : auth.handler;
   const [response] = await Promise.all([
-    answer(request),
+    answerSafely(answer, request),
     sleep(MIN_DURATION_MS),
   ]);
   return response;

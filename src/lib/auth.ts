@@ -81,6 +81,9 @@ export const auth = betterAuth({
   secret: env.BETTER_AUTH_SECRET,
   database: drizzleAdapter(db, { provider: "pg", schema, transaction: true }),
   logger: { log: logAuthEvent },
+  // Otherwise unexpected errors are printed together with their SQL values.
+  // The auth handler catches and logs them instead.
+  onAPIError: { throw: true },
   // Shared by all servers and kept across restarts, unlike the default.
   rateLimit: {
     storage: "database",

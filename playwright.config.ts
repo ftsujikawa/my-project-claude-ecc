@@ -12,6 +12,7 @@ export default defineConfig({
   testDir: "./e2e",
   globalSetup: "./test/database.ts",
   fullyParallel: true,
+  timeout: 15_000,
   forbidOnly: Boolean(process.env.CI),
   reporter: "list",
   use: { baseURL: BASE_URL, trace: "retain-on-failure" },

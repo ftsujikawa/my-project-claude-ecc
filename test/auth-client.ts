@@ -24,19 +24,35 @@ export function receivedCookies(headers: Headers): Cookies {
   }, {});
 }
 
+export function postAuth(
+  path: string,
+  body: unknown,
+  cookies: Cookies = {},
+): Promise<Response> {
+  return auth.handler(
+    new Request(`${BASE_URL}/api/auth${path}`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        origin: BASE_URL,
+        cookie: cookieHeader(cookies),
+      },
+      body: JSON.stringify(body),
+    }),
+  );
+}
+
 export async function signUp(): Promise<{
   email: string;
   cookies: Cookies;
   response: Response;
 }> {
   const email = `${randomUUID()}@example.com`;
-  const response = await auth.handler(
-    new Request(`${BASE_URL}/api/auth/sign-up/email`, {
-      method: "POST",
-      headers: { "content-type": "application/json", origin: BASE_URL },
-      body: JSON.stringify({ email, password: randomUUID(), name: "Test" }),
-    }),
-  );
+  const response = await postAuth("/sign-up/email", {
+    email,
+    password: randomUUID(),
+    name: "Test",
+  });
   if (!response.ok) throw new Error(`Sign-up failed: ${response.status}`);
   return { email, cookies: receivedCookies(response.headers), response };
 }

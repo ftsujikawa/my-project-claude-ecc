@@ -15,8 +15,13 @@ export default defineConfig({
     environment: "node",
     coverage: {
       provider: "v8",
-      include: ["src/lib/**/*.ts", "src/db/**/*.ts", "src/proxy.ts"],
-      exclude: ["src/**/*.test.ts", "src/db/schema.ts"],
+      include: [
+        "src/lib/**/*.ts",
+        "src/db/**/*.ts",
+        "src/features/**/*.{ts,tsx}",
+        "src/proxy.ts",
+      ],
+      exclude: ["src/**/*.test.{ts,tsx}", "src/db/schema.ts"],
       thresholds: { statements: 80, branches: 80, functions: 80, lines: 80 },
     },
     projects: [
@@ -24,7 +29,7 @@ export default defineConfig({
         extends: true,
         test: {
           name: "unit",
-          include: ["src/**/*.test.ts"],
+          include: ["src/**/*.test.{ts,tsx}"],
           exclude: [INTEGRATION_TESTS],
         },
       },

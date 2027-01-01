@@ -2,6 +2,14 @@ import { z } from "zod";
 
 const MIN_SECRET_LENGTH = 32;
 
+const LOCAL_HOSTS = ["localhost", "127.0.0.1"];
+
+/** Better Auth only marks cookies Secure when the app URL uses https. */
+function isSafeInProduction(url: string): boolean {
+  const { protocol, hostname } = new URL(url);
+  return protocol === "https:" || LOCAL_HOSTS.includes(hostname);
+}
+
 const envSchema = z.object({
   APP_DATABASE_URL: z.url({
     protocol: /^postgres(ql)?$/,
@@ -12,17 +20,30 @@ const envSchema = z.object({
     .min(MIN_SECRET_LENGTH, {
       error: `must be at least ${MIN_SECRET_LENGTH} characters`,
     }),
-  BETTER_AUTH_URL: z.url({
-    protocol: /^https?$/,
-    error: "must be an http:// or https:// URL",
-  }),
+  BETTER_AUTH_URL: z
+    .url({
+      protocol: /^https?$/,
+      error: "must be an http:// or https:// URL",
+      abort: true,
+    })
+    .transform((url) => new URL(url).origin),
 });
+
+const productionEnvSchema = envSchema.refine(
+  ({ BETTER_AUTH_URL }) => isSafeInProduction(BETTER_AUTH_URL),
+  {
+    path: ["BETTER_AUTH_URL"],
+    error: "must use https:// in production, except on localhost",
+  },
+);
 
 export type Env = z.infer<typeof envSchema>;
 
 /** Error messages name the variables but never include their values. */
 export function parseEnv(source: Record<string, string | undefined>): Env {
-  const result = envSchema.safeParse(source);
+  const schema =
+    source.NODE_ENV === "production" ? productionEnvSchema : envSchema;
+  const result = schema.safeParse(source);
   if (result.success) return result.data;
 
   const problems = result.error.issues.map(

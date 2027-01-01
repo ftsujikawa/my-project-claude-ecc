@@ -10,6 +10,16 @@ test("runs a query against the local PostgreSQL database", async () => {
   expect(result.rows).toEqual([{ value: 1 }]);
 });
 
+test("gives up on a stalled query instead of waiting forever", async () => {
+  await expect(db.execute(sql`select pg_sleep(8)`)).rejects.toMatchObject({
+    cause: { message: expect.stringMatching(/timeout/i) },
+  });
+}, 7_000);
+
+test("limits how long a caller waits for a connection", () => {
+  expect(pool.options.connectionTimeoutMillis).toBe(5_000);
+});
+
 test("logs an idle connection failure instead of crashing", async () => {
   const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
   const client = await pool.connect();

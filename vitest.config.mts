@@ -1,6 +1,7 @@
 import nextEnv from "@next/env";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
+import { testDatabaseUrl } from "./test/database";
 
 nextEnv.loadEnvConfig(process.cwd());
 
@@ -14,8 +15,8 @@ export default defineConfig({
     environment: "node",
     coverage: {
       provider: "v8",
-      include: ["src/lib/**/*.ts", "src/db/**/*.ts"],
-      exclude: ["src/**/*.test.ts"],
+      include: ["src/lib/**/*.ts", "src/db/**/*.ts", "src/proxy.ts"],
+      exclude: ["src/**/*.test.ts", "src/db/schema.ts"],
       thresholds: { statements: 80, branches: 80, functions: 80, lines: 80 },
     },
     projects: [
@@ -29,7 +30,17 @@ export default defineConfig({
       },
       {
         extends: true,
-        test: { name: "integration", include: [INTEGRATION_TESTS] },
+        test: {
+          name: "integration",
+          include: [INTEGRATION_TESTS],
+          globalSetup: "./test/database.ts",
+          env: {
+            BETTER_AUTH_URL: "http://localhost:3000",
+            ...(process.env.APP_DATABASE_URL && {
+              APP_DATABASE_URL: testDatabaseUrl(process.env.APP_DATABASE_URL),
+            }),
+          },
+        },
       },
     ],
   },

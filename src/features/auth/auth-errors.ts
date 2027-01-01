@@ -20,6 +20,9 @@ export function authErrorMessage({ status, code }: AuthError): string {
   if (code === "INVALID_PASSWORD") {
     return "現在のパスワードが正しくありません。";
   }
+  if (code === "INVALID_TOKEN") {
+    return "リンクの有効期限が切れているか、すでに使われています。もう一度申請してください。";
+  }
   if (status === UNAUTHORIZED) {
     return "ログインの有効期限が切れました。もう一度ログインしてください。";
   }

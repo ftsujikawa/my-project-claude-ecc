@@ -5,6 +5,7 @@ import { db } from "@/db/client";
 import * as schema from "@/db/schema";
 import {
   alreadyRegisteredMail,
+  passwordResetMail,
   verificationMail,
 } from "@/features/auth/auth-mails";
 import {
@@ -16,11 +17,18 @@ import { logAuthEvent } from "./auth-logger";
 import { parseEnv } from "./env";
 import { hideUnverifiedEmail } from "./hide-unverified-email";
 import { sendMailAfterResponse } from "./mailer";
+import { refuseOutdatedChange, refuseOutdatedSignIn } from "./password-races";
+import {
+  allowResetLink,
+  cancelResetLinks,
+  finishPasswordReset,
+} from "./password-reset";
 
 const MINUTE = 60;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 const EMAIL_VERIFIED_PATH = "/email-verified?verified=1";
+const RESET_PASSWORD_PATH = "/reset-password";
 
 const env = parseEnv(process.env);
 
@@ -42,9 +50,9 @@ async function validateProfile(
 }
 
 /** Ignores the destination in the request, which the sender controls. */
-function withVerifiedPage(link: string): string {
+function withDestination(link: string, path: string): string {
   const url = new URL(link);
-  url.searchParams.set("callbackURL", EMAIL_VERIFIED_PATH);
+  url.searchParams.set("callbackURL", path);
   return url.href;
 }
 
@@ -73,6 +81,13 @@ export const auth = betterAuth({
       const signInLink = `${env.BETTER_AUTH_URL}/sign-in`;
       sendMailAfterResponse(alreadyRegisteredMail(user.email, signInLink));
     },
+    resetPasswordTokenExpiresIn: HOUR,
+    revokeSessionsOnPasswordReset: true,
+    sendResetPassword: async ({ user, url }) => {
+      const link = withDestination(url, RESET_PASSWORD_PATH);
+      sendMailAfterResponse(passwordResetMail(user.email, link));
+    },
+    onPasswordReset: ({ user }) => finishPasswordReset(user.id),
   },
   emailVerification: {
     expiresIn: HOUR,
@@ -80,9 +95,12 @@ export const auth = betterAuth({
     // Signing in is how users ask for a new link, since it needs the password.
     sendOnSignIn: true,
     sendVerificationEmail: async ({ user, url }) => {
-      sendMailAfterResponse(verificationMail(user.email, withVerifiedPage(url)));
+      const link = withDestination(url, EMAIL_VERIFIED_PATH);
+      sendMailAfterResponse(verificationMail(user.email, link));
     },
   },
+  // Otherwise a leaked database would contain working reset links.
+  verification: { storeIdentifier: "hashed" },
   hooks: { before: validateSignUp },
   plugins: [hideUnverifiedEmail],
   disabledPaths: [
@@ -99,6 +117,11 @@ export const auth = betterAuth({
       create: { before: (user) => validateProfile(profileSchema, user) },
       update: { before: (user) => validateProfile(updatedProfileSchema, user) },
     },
+    account: {
+      update: { before: refuseOutdatedChange, after: cancelResetLinks },
+    },
+    session: { create: { after: refuseOutdatedSignIn } },
+    verification: { create: { before: allowResetLink } },
   },
   session: {
     expiresIn: 7 * DAY,

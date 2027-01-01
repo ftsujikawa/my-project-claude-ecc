@@ -10,6 +10,9 @@ export default function SignInPage() {
       <h1>ログイン</h1>
       <SignInForm />
       <p>
+        <Link href="/forgot-password">パスワードを忘れた場合</Link>
+      </p>
+      <p>
         アカウントがない場合は<Link href="/sign-up">新規登録</Link>
       </p>
     </main>

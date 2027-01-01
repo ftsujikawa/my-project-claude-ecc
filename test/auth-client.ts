@@ -45,22 +45,46 @@ export function postAuth(
   );
 }
 
-interface SignedInUser {
+export interface NewUser {
   email: string;
+  password: string;
+  name: string;
+}
+
+export const newUser = (): NewUser => ({
+  email: `${randomUUID()}@example.com`,
+  password: randomUUID(),
+  name: "Test",
+});
+
+export const signUp = (body: object) => postAuth("/sign-up/email", body);
+
+export const signIn = ({ email, password }: Omit<NewUser, "name">) =>
+  postAuth("/sign-in/email", { email, password });
+
+/** Opens a mailed link and returns where it redirects to. */
+export async function openLink(link: string): Promise<string | null> {
+  const response = await auth.handler(new Request(link));
+  return response.headers.get("location");
+}
+
+interface SignedInUser extends NewUser {
   cookies: Cookies;
   response: Response;
 }
 
 /** Registers a user, confirms the email directly, and signs in. */
 export async function signInNewUser(): Promise<SignedInUser> {
-  const email = `${randomUUID()}@example.com`;
-  const password = randomUUID();
-  await postAuth("/sign-up/email", { email, password, name: "Test" });
-  await db.update(user).set({ emailVerified: true }).where(eq(user.email, email));
+  const created = newUser();
+  await signUp(created);
+  await db
+    .update(user)
+    .set({ emailVerified: true })
+    .where(eq(user.email, created.email));
 
-  const response = await postAuth("/sign-in/email", { email, password });
+  const response = await signIn(created);
   if (!response.ok) throw new Error(`Sign-in failed: ${response.status}`);
-  return { email, cookies: receivedCookies(response.headers), response };
+  return { ...created, cookies: receivedCookies(response.headers), response };
 }
 
 export function readSession(cookies: Cookies, disableCookieCache = false) {

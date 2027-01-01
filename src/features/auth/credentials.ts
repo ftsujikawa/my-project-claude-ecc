@@ -56,3 +56,7 @@ export const passwordChangeSchema = z.object({
   currentPassword: existingPassword,
   newPassword,
 });
+
+export const passwordResetRequestSchema = z.object({ email });
+
+export const passwordResetSchema = z.object({ newPassword });

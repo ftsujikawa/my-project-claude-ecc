@@ -2,30 +2,20 @@ import { randomUUID } from "node:crypto";
 import { after } from "next/server";
 import { afterAll, afterEach, describe, expect, test, vi } from "vitest";
 import { pool } from "@/db/client";
-import { auth } from "@/lib/auth";
-import { postAuth } from "../../../test/auth-client";
+import {
+  type NewUser,
+  newUser,
+  openLink,
+  postAuth,
+  signIn,
+  signUp,
+} from "../../../test/auth-client";
 import { linkIn, receiveMails } from "../../../test/mailbox";
 
 const VERIFIED_PAGE = "/email-verified?verified=1";
 const LINK_LIFETIME_MS = 60 * 60 * 1000;
 
-const newUser = () => ({
-  email: `${randomUUID()}@example.com`,
-  password: randomUUID(),
-  name: "Test",
-});
-type User = ReturnType<typeof newUser>;
-
-const signUp = (body: object) => postAuth("/sign-up/email", body);
-const signIn = ({ email, password }: User) =>
-  postAuth("/sign-in/email", { email, password });
-
-async function open(link: string): Promise<string | null> {
-  const response = await auth.handler(new Request(link));
-  return response.headers.get("location");
-}
-
-async function signUpAndGetLink(body: User): Promise<string> {
+async function signUpAndGetLink(body: NewUser): Promise<string> {
   await signUp(body);
   const [mail] = await receiveMails(body.email, 1);
   return linkIn(mail);
@@ -52,7 +42,7 @@ describe("confirming an email address", () => {
     expect([...before.headers]).toEqual([...wrongPassword.headers]);
     expect(await before.text()).toBe(await wrongPassword.text());
 
-    expect(await open(linkIn(mail))).toBe(VERIFIED_PAGE);
+    expect(await openLink(linkIn(mail))).toBe(VERIFIED_PAGE);
     expect((await signIn(user)).status).toBe(200);
   });
 
@@ -64,7 +54,7 @@ describe("confirming an email address", () => {
     await signIn(user);
 
     const [newest] = await receiveMails(user.email, 2);
-    expect(await open(linkIn(newest))).toBe(VERIFIED_PAGE);
+    expect(await openLink(linkIn(newest))).toBe(VERIFIED_PAGE);
   });
 
   test("a wrong password does not send another mail", async () => {
@@ -86,7 +76,7 @@ describe("confirming an email address", () => {
       now: Date.now() + LINK_LIFETIME_MS + 1000,
     });
 
-    expect(await open(link)).toBe(`${VERIFIED_PAGE}&error=TOKEN_EXPIRED`);
+    expect(await openLink(link)).toBe(`${VERIFIED_PAGE}&error=TOKEN_EXPIRED`);
     vi.useRealTimers();
     expect((await signIn(user)).status).toBe(401);
   });
@@ -100,7 +90,9 @@ describe("confirming an email address", () => {
     ).toString("base64url");
     link.searchParams.set("token", [header, payload, signature].join("."));
 
-    expect(await open(link.href)).toBe(`${VERIFIED_PAGE}&error=INVALID_TOKEN`);
+    expect(await openLink(link.href)).toBe(
+      `${VERIFIED_PAGE}&error=INVALID_TOKEN`,
+    );
     expect((await signIn(user)).status).toBe(401);
   });
 
@@ -128,7 +120,7 @@ describe("confirming an email address", () => {
 describe("registering an address that is already taken", () => {
   test("answers like a new one and only tells the owner", async () => {
     const owner = newUser();
-    await open(await signUpAndGetLink(owner));
+    await openLink(await signUpAndGetLink(owner));
     const input = { password: randomUUID(), name: " Someone " };
     const fresh = newUser().email;
 

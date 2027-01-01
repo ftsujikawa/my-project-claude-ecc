@@ -1,4 +1,7 @@
 import { randomUUID } from "node:crypto";
+import { eq } from "drizzle-orm";
+import { db } from "@/db/client";
+import { user } from "@/db/schema";
 import { auth } from "@/lib/auth";
 
 const BASE_URL = process.env.BETTER_AUTH_URL!;
@@ -42,18 +45,21 @@ export function postAuth(
   );
 }
 
-export async function signUp(): Promise<{
+interface SignedInUser {
   email: string;
   cookies: Cookies;
   response: Response;
-}> {
+}
+
+/** Registers a user, confirms the email directly, and signs in. */
+export async function signInNewUser(): Promise<SignedInUser> {
   const email = `${randomUUID()}@example.com`;
-  const response = await postAuth("/sign-up/email", {
-    email,
-    password: randomUUID(),
-    name: "Test",
-  });
-  if (!response.ok) throw new Error(`Sign-up failed: ${response.status}`);
+  const password = randomUUID();
+  await postAuth("/sign-up/email", { email, password, name: "Test" });
+  await db.update(user).set({ emailVerified: true }).where(eq(user.email, email));
+
+  const response = await postAuth("/sign-in/email", { email, password });
+  if (!response.ok) throw new Error(`Sign-in failed: ${response.status}`);
   return { email, cookies: receivedCookies(response.headers), response };
 }
 

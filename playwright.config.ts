@@ -1,6 +1,7 @@
 import { loadEnvConfig } from "@next/env";
 import { defineConfig, devices } from "@playwright/test";
 import { testDatabaseUrl } from "./test/database";
+import { TEST_SMTP_URL } from "./test/mailbox";
 
 loadEnvConfig(process.cwd());
 
@@ -24,6 +25,8 @@ export default defineConfig({
     env: {
       APP_DATABASE_URL: testDatabaseUrl(process.env.APP_DATABASE_URL),
       BETTER_AUTH_URL: BASE_URL,
+      SMTP_URL: TEST_SMTP_URL,
+      MAIL_FROM: "no-reply@example.com",
     },
   },
 });

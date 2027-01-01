@@ -1,6 +1,12 @@
-import { expect, newUser, type Page, test } from "./fixtures";
-
-type User = ReturnType<typeof newUser>;
+import { linkIn, receiveMails } from "../test/mailbox";
+import {
+  expect,
+  newUser,
+  type Page,
+  signInNewUser,
+  test,
+  type User,
+} from "./fixtures";
 
 // Next.js keeps visited pages mounted but hidden, so match visible fields only.
 const field = (page: Page, label: string) =>
@@ -26,32 +32,76 @@ const greeting = (page: Page, user: User) =>
 // Next.js adds its own empty role=alert element to every page.
 const formError = (page: Page) => page.getByRole("main").getByRole("alert");
 
-test("signs up, signs out, and signs back in", async ({ page }) => {
+const confirmationNotice = (page: Page) =>
+  page.getByText("確認メールを送りました");
+
+test("signs up, confirms the email, signs in, and signs out", async ({
+  page,
+}) => {
   const user = newUser();
 
   await signUp(page, user);
-  await expect(greeting(page, user)).toBeVisible();
+  await expect(confirmationNotice(page)).toBeVisible();
 
-  await page.getByRole("button", { name: "ログアウト" }).click();
-  await expect(greeting(page, user)).toBeHidden();
+  const [mail] = await receiveMails(user.email, 1);
+  await page.goto(linkIn(mail));
+  await expect(page.getByText("メールアドレスを確認しました")).toBeVisible();
 
   await page.getByRole("link", { name: "ログイン" }).click();
   await signIn(page, user);
   await expect(greeting(page, user)).toBeVisible();
+
+  await page.getByRole("button", { name: "ログアウト" }).click();
+  await expect(greeting(page, user)).toBeHidden();
 });
 
-test("does not reveal that an email is registered in the form", async ({
+test("asks unconfirmed users to open the link and sends a new one", async ({
   page,
-  context,
 }) => {
   const user = newUser();
   await signUp(page, user);
-  await expect(greeting(page, user)).toBeVisible();
+  await expect(confirmationNotice(page)).toBeVisible();
+
+  await page.goto("/sign-in");
+  await signIn(page, user);
+
+  await expect(formError(page)).toContainText("確認メールのリンク");
+  await receiveMails(user.email, 2);
+});
+
+test("explains a broken confirmation link", async ({ page }) => {
+  await page.goto(
+    "/api/auth/verify-email?token=broken&callbackURL=/email-verified",
+  );
+
+  await expect(page.getByText("正しくありません")).toBeVisible();
+});
+
+test("does not reveal that an email is registered", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  const user = await signInNewUser(context.request, baseURL!);
   await context.clearCookies();
 
   await signUp(page, user);
 
-  await expect(formError(page)).toContainText("登録できませんでした");
+  await expect(confirmationNotice(page)).toBeVisible();
+  // The owner is told by mail instead.
+  await receiveMails(user.email, 2);
+});
+
+test("forgets the sign-up notice after leaving the page", async ({ page }) => {
+  await signUp(page, newUser());
+  await expect(confirmationNotice(page)).toBeVisible();
+
+  await page.getByRole("link", { name: "ログイン" }).click();
+  await expect(page.getByRole("heading", { name: "ログイン" })).toBeVisible();
+  await page.goBack();
+
+  await expect(page.getByRole("heading", { name: "新規登録" })).toBeVisible();
+  await expect(confirmationNotice(page)).toBeHidden();
 });
 
 test("refuses wrong passwords, then limits further attempts", async ({
@@ -81,20 +131,22 @@ test("forgets a typed password after leaving the page", async ({ page }) => {
   await expect(field(page, "パスワード")).toHaveValue("");
 });
 
-test("forgets earlier form input after signing out", async ({ page }) => {
-  const user = newUser();
-  await page.goto("/sign-in");
-  await signIn(page, user);
-  await expect(formError(page)).toContainText("正しくありません");
-  await page.getByRole("link", { name: "新規登録" }).click();
-  await field(page, "名前").fill(user.name);
+test("forgets earlier form input after signing out", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  const user = await signInNewUser(context.request, baseURL!);
+  await context.clearCookies();
+  await page.goto("/sign-up");
   await field(page, "メールアドレス").fill(user.email);
-  await field(page, "パスワード").fill(user.password);
-  await page.getByRole("button", { name: "登録する" }).click();
+  await page.getByRole("link", { name: "ログイン" }).click();
+  await expect(page.getByRole("heading", { name: "ログイン" })).toBeVisible();
+  await signIn(page, user);
   await page.getByRole("button", { name: "ログアウト" }).click();
 
-  await page.getByRole("link", { name: "ログイン" }).click();
+  await page.getByRole("link", { name: "新規登録" }).click();
+  await expect(page.getByRole("heading", { name: "新規登録" })).toBeVisible();
 
   await expect(field(page, "メールアドレス")).toHaveValue("");
-  await expect(formError(page)).toBeHidden();
 });

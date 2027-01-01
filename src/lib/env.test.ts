@@ -5,6 +5,8 @@ const validEnv = {
   APP_DATABASE_URL: "postgresql://app:pw@localhost:5433/app",
   BETTER_AUTH_SECRET: "x".repeat(32),
   BETTER_AUTH_URL: "http://localhost:3000",
+  SMTP_URL: "smtp://127.0.0.1:1025",
+  MAIL_FROM: "no-reply@example.com",
 };
 
 describe("parseEnv", () => {
@@ -61,6 +63,13 @@ describe("parseEnv", () => {
     const source = { ...validEnv, NODE_ENV: "production", BETTER_AUTH_URL: url };
 
     expect(parseEnv(source).BETTER_AUTH_URL).toBe(origin);
+  });
+
+  test.each([
+    ["SMTP_URL", "http://mail.example.com"],
+    ["MAIL_FROM", "not-an-address"],
+  ])("rejects an invalid %s", (name, value) => {
+    expect(() => parseEnv({ ...validEnv, [name]: value })).toThrow(name);
   });
 
   test("rejects an app URL that is not http or https", () => {

@@ -29,6 +29,7 @@ export function SignUpForm(): ReactNode {
       send={(values) => authClient.signUp.email(values)}
       fields={FIELDS}
       submitLabel="登録する"
+      successMessage="確認メールを送りました。メール内のリンクを開いて、登録を完了してください。"
     />
   );
 }

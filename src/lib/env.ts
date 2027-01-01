@@ -4,10 +4,13 @@ const MIN_SECRET_LENGTH = 32;
 
 const LOCAL_HOSTS = ["localhost", "127.0.0.1"];
 
+export function isLocalUrl(url: string): boolean {
+  return LOCAL_HOSTS.includes(new URL(url).hostname);
+}
+
 /** Better Auth only marks cookies Secure when the app URL uses https. */
 function isSafeInProduction(url: string): boolean {
-  const { protocol, hostname } = new URL(url);
-  return protocol === "https:" || LOCAL_HOSTS.includes(hostname);
+  return new URL(url).protocol === "https:" || isLocalUrl(url);
 }
 
 const envSchema = z.object({
@@ -27,6 +30,11 @@ const envSchema = z.object({
       abort: true,
     })
     .transform((url) => new URL(url).origin),
+  SMTP_URL: z.url({
+    protocol: /^smtps?$/,
+    error: "must be an smtp:// or smtps:// URL",
+  }),
+  MAIL_FROM: z.email({ error: "must be an email address" }),
 });
 
 const productionEnvSchema = envSchema.refine(

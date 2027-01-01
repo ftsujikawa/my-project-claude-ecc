@@ -9,7 +9,7 @@ import {
   postAuth,
   receivedCookies,
   SESSION_TOKEN,
-  signUp,
+  signInNewUser,
 } from "../../test/auth-client";
 import {
   getCurrentSession,
@@ -27,7 +27,7 @@ function visitWith(cookies: Cookies): void {
 }
 
 async function signUpAndRevoke() {
-  const { email, cookies } = await signUp();
+  const { email, cookies } = await signInNewUser();
   const [{ id }] = await db.select().from(user).where(eq(user.email, email));
   await db.delete(session).where(eq(session.userId, id));
   return { email, cookies };
@@ -61,7 +61,7 @@ describe("without a session", () => {
 
 describe("with a session", () => {
   test("returns only the user's id, name, and email", async () => {
-    const { email, cookies } = await signUp();
+    const { email, cookies } = await signInNewUser();
     visitWith(cookies);
 
     const expected = {
@@ -72,7 +72,7 @@ describe("with a session", () => {
   });
 
   test("the account API returns the user and forbids caching", async () => {
-    const { email, cookies } = await signUp();
+    const { email, cookies } = await signInNewUser();
     visitWith(cookies);
 
     const response = await GET();

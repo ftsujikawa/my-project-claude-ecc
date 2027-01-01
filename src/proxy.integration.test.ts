@@ -8,7 +8,7 @@ import {
   receivedCookies,
   SESSION_JWT,
   SESSION_TOKEN,
-  signUp,
+  signInNewUser,
 } from "../test/auth-client";
 import { proxy } from "./proxy";
 
@@ -21,7 +21,7 @@ afterEach(() => vi.restoreAllMocks());
 afterAll(() => pool.end());
 
 test("adds a new JWT to a page response when the old one is gone", async () => {
-  const { cookies } = await signUp();
+  const { cookies } = await signInNewUser();
 
   const response = await proxy(
     pageRequest({ [SESSION_TOKEN]: cookies[SESSION_TOKEN] }),
@@ -31,7 +31,7 @@ test("adds a new JWT to a page response when the old one is gone", async () => {
 });
 
 test("leaves cookies alone while the JWT is valid", async () => {
-  const { cookies } = await signUp();
+  const { cookies } = await signInNewUser();
 
   const response = await proxy(pageRequest(cookies));
 

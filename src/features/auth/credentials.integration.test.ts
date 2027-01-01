@@ -8,7 +8,7 @@ import {
   readSession,
   receivedCookies,
   SESSION_TOKEN,
-  signUp,
+  signInNewUser,
 } from "../../../test/auth-client";
 
 const validSignUp = () => ({
@@ -38,7 +38,7 @@ describe("server-side limits", () => {
   });
 
   test("a profile update refuses a long name", async () => {
-    const { cookies } = await signUp();
+    const { cookies } = await signInNewUser();
 
     const update = auth.api.updateUser({
       body: { name: "a".repeat(101) },
@@ -50,7 +50,7 @@ describe("server-side limits", () => {
 });
 
 test("sign-in answers alike for a wrong password and an unknown email", async () => {
-  const { email } = await signUp();
+  const { email } = await signInNewUser();
   const password = randomUUID();
 
   const wrongPassword = await postAuth("/sign-in/email", { email, password });
@@ -65,7 +65,7 @@ test("sign-in answers alike for a wrong password and an unknown email", async ()
 });
 
 test("sign-out clears the cookies and ends the database session", async () => {
-  const { cookies } = await signUp();
+  const { cookies } = await signInNewUser();
 
   const response = await postAuth("/sign-out", {}, cookies);
 

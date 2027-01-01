@@ -10,7 +10,7 @@ import {
   receivedCookies,
   SESSION_JWT,
   SESSION_TOKEN,
-  signUp,
+  signInNewUser,
 } from "../../test/auth-client";
 
 const JWT_LIFETIME_SECONDS = 5 * 60;
@@ -42,7 +42,7 @@ afterAll(() => pool.end());
 
 describe("issuing", () => {
   test("signs a five minute HS256 JWT when a session starts", async () => {
-    const { cookies } = await signUp();
+    const { cookies } = await signInNewUser();
     const [header, payload] = cookies[SESSION_JWT].split(".").map((part, i) =>
       i < 2 ? decode(part) : part,
     );
@@ -52,7 +52,7 @@ describe("issuing", () => {
   });
 
   test("sends both cookies as HttpOnly and SameSite=Lax", async () => {
-    const { response } = await signUp();
+    const { response } = await signInNewUser();
     const find = (name: string) =>
       response.headers.getSetCookie().find((c) => c.startsWith(`${name}=`));
 
@@ -69,7 +69,7 @@ describe("issuing", () => {
 
 describe("verifying", () => {
   test("accepts a valid JWT without reading the database", async () => {
-    const { email, cookies } = await signUp();
+    const { email, cookies } = await signInNewUser();
     await revokeSessions(email);
 
     const { response } = await readSession(cookies);
@@ -78,7 +78,7 @@ describe("verifying", () => {
   });
 
   test("rejects a revoked session at once when the database is checked", async () => {
-    const { email, cookies } = await signUp();
+    const { email, cookies } = await signInNewUser();
     await revokeSessions(email);
 
     const { response } = await readSession(cookies, true);
@@ -111,7 +111,7 @@ describe("verifying", () => {
       },
     ],
   ])("rejects a JWT with %s", async (_, forge) => {
-    const { email, cookies } = await signUp();
+    const { email, cookies } = await signInNewUser();
     await revokeSessions(email);
 
     const forged = withJwt(cookies, forge(cookies[SESSION_JWT]));
@@ -121,7 +121,10 @@ describe("verifying", () => {
   });
 
   test("ignores a JWT that belongs to another session", async () => {
-    const [victim, attacker] = await Promise.all([signUp(), signUp()]);
+    const [victim, attacker] = await Promise.all([
+      signInNewUser(),
+      signInNewUser(),
+    ]);
 
     const { response } = await readSession(
       withJwt(attacker.cookies, victim.cookies[SESSION_JWT]),
@@ -131,7 +134,7 @@ describe("verifying", () => {
   });
 
   test("keeps the session token out of logs when the database fails", async () => {
-    const { cookies } = await signUp();
+    const { cookies } = await signInNewUser();
     const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
     vi.spyOn(pool, "query").mockImplementation(() => {
       throw new Error("connection lost");
@@ -146,7 +149,7 @@ describe("verifying", () => {
   });
 
   test("rejects a JWT on its own, without the session token", async () => {
-    const { cookies } = await signUp();
+    const { cookies } = await signInNewUser();
 
     const { response } = await readSession({
       [SESSION_JWT]: cookies[SESSION_JWT],
@@ -158,7 +161,7 @@ describe("verifying", () => {
 
 describe("reissuing", () => {
   test("issues a new JWT while the database session is valid", async () => {
-    const { email, cookies } = await signUp();
+    const { email, cookies } = await signInNewUser();
 
     const { headers, response } = await readSession(withoutJwt(cookies));
 
@@ -167,7 +170,7 @@ describe("reissuing", () => {
   });
 
   test("replaces an expired JWT", async () => {
-    const { email, cookies } = await signUp();
+    const { email, cookies } = await signInNewUser();
     vi.useFakeTimers({
       toFake: ["Date"],
       now: Date.now() + (JWT_LIFETIME_SECONDS + 1) * 1000,
@@ -182,7 +185,7 @@ describe("reissuing", () => {
   });
 
   test("refuses an expired JWT once the session is revoked", async () => {
-    const { email, cookies } = await signUp();
+    const { email, cookies } = await signInNewUser();
     await revokeSessions(email);
     vi.useFakeTimers({
       toFake: ["Date"],

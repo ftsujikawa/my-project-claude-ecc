@@ -132,7 +132,8 @@ test("sends valid sign-up input", async () => {
     email: "user@example.com",
     password: PASSWORD,
   });
-  expect(router.replace).toHaveBeenCalledWith("/");
+  expect(screen.getByRole("status").textContent).toContain("確認メール");
+  expect(router.replace).not.toHaveBeenCalled();
 });
 
 async function fillPasswordChange(): Promise<void> {

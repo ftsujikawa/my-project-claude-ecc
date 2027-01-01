@@ -2,6 +2,7 @@ import nextEnv from "@next/env";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 import { testDatabaseUrl } from "./test/database";
+import { TEST_SMTP_URL } from "./test/mailbox";
 
 nextEnv.loadEnvConfig(process.cwd());
 
@@ -40,8 +41,11 @@ export default defineConfig({
           name: "integration",
           include: [INTEGRATION_TESTS],
           globalSetup: "./test/database.ts",
+          setupFiles: "./test/run-after-immediately.ts",
           env: {
             BETTER_AUTH_URL: "http://localhost:3000",
+            SMTP_URL: TEST_SMTP_URL,
+            MAIL_FROM: "no-reply@example.com",
             ...(process.env.APP_DATABASE_URL && {
               APP_DATABASE_URL: testDatabaseUrl(process.env.APP_DATABASE_URL),
             }),

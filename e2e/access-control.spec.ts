@@ -1,20 +1,18 @@
-import { expect, newUser, type Page, test } from "./fixtures";
+import {
+  expect,
+  newClientIp,
+  newUser,
+  type Page,
+  signInNewUser,
+  test,
+  type User,
+} from "./fixtures";
 
 const SESSION_JWT = "better-auth.session_data";
-
-type User = ReturnType<typeof newUser>;
 
 // Next.js keeps visited pages mounted but hidden, so match visible fields only.
 const field = (page: Page, label: string) =>
   page.getByLabel(label, { exact: true }).filter({ visible: true });
-
-async function signUp(page: Page, user: User, origin: string): Promise<void> {
-  const response = await page.request.post("/api/auth/sign-up/email", {
-    headers: { origin },
-    data: user,
-  });
-  expect(response.ok()).toBe(true);
-}
 
 function signInStatus(page: Page, user: User, origin: string): Promise<number> {
   const { email, password } = user;
@@ -44,8 +42,7 @@ test("the account API refuses visitors", async ({ request }) => {
 });
 
 test("shows the account to its owner", async ({ page, baseURL }) => {
-  const user = newUser();
-  await signUp(page, user, baseURL!);
+  const user = await signInNewUser(page.request, baseURL!);
 
   await page.goto("/");
   await page.getByRole("link", { name: "アカウント" }).click();
@@ -61,10 +58,12 @@ test("changing the password locks out other devices", async ({
   browser,
   baseURL,
 }) => {
-  const user = newUser();
+  const user = await signInNewUser(page.request, baseURL!);
   const changed = { ...user, password: newUser().password };
-  await signUp(page, user, baseURL!);
-  const otherDevice = await (await browser.newContext()).newPage();
+  const otherContext = await browser.newContext({
+    extraHTTPHeaders: newClientIp(),
+  });
+  const otherDevice = await otherContext.newPage();
   expect(await signInStatus(otherDevice, user, baseURL!)).toBe(200);
 
   await page.goto("/account");
@@ -82,12 +81,12 @@ test("changing the password locks out other devices", async ({
   await otherDevice.goto("/account/password");
   await expect(otherDevice).toHaveURL("/sign-in");
   // Normal pages follow as soon as the other device's JWT is gone.
-  await otherDevice.context().clearCookies({ name: SESSION_JWT });
+  await otherContext.clearCookies({ name: SESSION_JWT });
   await otherDevice.goto("/account");
   await expect(otherDevice).toHaveURL("/sign-in");
   await page.goto("/account/password");
   await expect(field(page, "現在のパスワード")).toBeVisible();
   expect(await signInStatus(otherDevice, user, baseURL!)).toBe(401);
   expect(await signInStatus(otherDevice, changed, baseURL!)).toBe(200);
-  await otherDevice.context().close();
+  await otherContext.close();
 });

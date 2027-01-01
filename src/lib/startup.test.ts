@@ -22,6 +22,8 @@ test("keeps running when every variable is valid", () => {
     APP_DATABASE_URL: "postgresql://app:pw@localhost:5433/app",
     BETTER_AUTH_SECRET: "x".repeat(32),
     BETTER_AUTH_URL: "http://localhost:3000",
+    SMTP_URL: "smtp://127.0.0.1:1025",
+    MAIL_FROM: "no-reply@example.com",
   });
 
   expect(process.exit).not.toHaveBeenCalled();

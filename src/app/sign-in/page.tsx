@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { DevMailNotice } from "@/features/auth/dev-mail-notice";
 import { SignInForm } from "@/features/auth/sign-in-form";
 
 export const metadata: Metadata = { title: "ログイン | My Project" };
@@ -9,6 +10,7 @@ export default function SignInPage() {
     <main>
       <h1>ログイン</h1>
       <SignInForm />
+      <DevMailNotice />
       <p>
         <Link href="/forgot-password">パスワードを忘れた場合</Link>
       </p>

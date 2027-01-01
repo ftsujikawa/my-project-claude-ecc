@@ -11,3 +11,13 @@ test("shows the home page", async ({ page }) => {
   expect(headers["strict-transport-security"]).toBe("max-age=31536000");
   expect(headers["x-content-type-options"]).toBe("nosniff");
 });
+
+test("production pages do not mention the development mail tool", async ({
+  page,
+}) => {
+  for (const path of ["/sign-up", "/sign-in", "/forgot-password"]) {
+    await page.goto(path);
+    await expect(page.getByRole("button")).toBeVisible();
+    expect(await page.content(), path).not.toContain("受信ツール");
+  }
+});

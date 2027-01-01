@@ -39,3 +39,10 @@
   border-radius: 50%;
   font-size: 1.25rem;
 }
+
+.notice {
+  padding: 0.75rem;
+  border: 1px dashed currentColor;
+  border-radius: 0.375rem;
+  font-size: 0.875rem;
+}

@@ -1,6 +1,7 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import { auth } from "./auth";
 import { logAuthEvent } from "./auth-logger";
+import { limitBody } from "./limit-body";
 
 const BASE_PATH = "/api/auth";
 const SIGN_UP_PATH = `${BASE_PATH}/sign-up/email`;
@@ -23,7 +24,10 @@ const POST_PATHS = [
 const EVEN_TIME_PATHS = [SIGN_UP_PATH, RESET_REQUEST_PATH];
 /** Well above the usual time, most of which is spent hashing passwords. */
 const MIN_DURATION_MS = 500;
+/** Far more than the longest valid input needs. */
+const MAX_BODY_BYTES = 16 * 1024;
 const NOT_FOUND = 404;
+const TOO_LARGE = 413;
 const UNPROCESSABLE = 422;
 const SERVER_ERROR = 500;
 
@@ -38,7 +42,10 @@ async function answerSafely(
   request: Request,
 ): Promise<Response> {
   try {
-    return await answer(request);
+    const limited = await limitBody(request, MAX_BODY_BYTES);
+    return limited
+      ? await answer(limited)
+      : new Response(null, { status: TOO_LARGE });
   } catch (error) {
     logAuthEvent("error", "Request failed", error);
     return new Response(null, { status: SERVER_ERROR });

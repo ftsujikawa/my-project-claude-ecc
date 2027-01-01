@@ -30,7 +30,7 @@
 
 7. 下の「動作の確認」を行う
 
-`npm run db:migrate` は開発用の依存パッケージ(`drizzle-kit`)を使います。`npm ci --omit=dev` で入れた環境では実行できません。
+`npm run build` には開発用の依存パッケージも必要です。`npm run db:migrate` は、`npm ci --omit=dev` で入れた環境でも実行できます。
 
 ## 動作の確認
 
@@ -63,6 +63,7 @@ curl -s -o /dev/null -w '%{http_code}\n' \
 | `Failed query` | DB の処理に失敗した | 「認証 API が 500 を返す」を参照 |
 | `Session lookup failed` | ログインの確認に失敗し、ページや API がエラーになった | 直前の `Failed query` を確認する |
 | `Idle PostgreSQL connection failed` | 待機中の DB 接続が切れた | 続く場合は DB とネットワークを確認する |
+| `Rate limiting could not determine a client IP` | 利用者の IP アドレスを判定できず、全員で 1 つの回数制限を共有している(起動後に一度だけ出る) | すぐに「ログインできない」の手順で直す |
 | `Session refresh failed` | ページ表示時に JWT を更新できなかった | DB の状態を確認する |
 | `Failed to delete session from database` | ログアウトしたセッションが DB に残った | DB を復旧し、残ったセッションを削除する |
 | `Mail delivery failed` | メールを送れなかった(自動では再送しない) | 「メールが届かない」を参照 |
@@ -95,7 +96,9 @@ DB への接続と問い合わせは、それぞれ 5 秒で打ち切ります�
 
 メール確認が済んでいない場合も、パスワードを間違えた場合と同じ案内が出ます。利用者には、届いた確認メールのリンクを開くか、パスワードを再設定するよう案内してください。再設定すると、メール確認も済みます。
 
-429 が返る場合は、試行回数の制限です。多くの利用者で同時に起きるときは、リバースプロキシが利用者の IP アドレスを正しく渡しているか確認してください。
+429 が返る場合は、試行回数の制限です。
+
+多くの利用者で同時に起きる場合は、`Rate limiting could not determine a client IP` のログを確認します。出ていれば、`X-Forwarded-For` がないか、IP アドレスが複数入っています。この状態では全員が 1 つの制限を共有するため、誰か 1 人の連打で全員がログインできなくなります。リバースプロキシで、このヘッダーを利用者の IP アドレス 1 つに上書きしてください。できない場合は、`src/lib/auth.ts` の `advanced.ipAddress.trustedProxies` に、信頼するプロキシのアドレスを設定します。
 
 ### 鍵が漏れたおそれがある
 

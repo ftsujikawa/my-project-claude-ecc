@@ -10,6 +10,7 @@ test("shows the home page", async ({ page }) => {
   expect(headers["content-security-policy"]).toBe("frame-ancestors 'none'");
   expect(headers["strict-transport-security"]).toBe("max-age=31536000");
   expect(headers["x-content-type-options"]).toBe("nosniff");
+  expect(headers["x-powered-by"]).toBeUndefined();
 });
 
 test("production pages do not mention the development mail tool", async ({

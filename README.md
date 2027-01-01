@@ -113,6 +113,7 @@ E2E テストの初回実行前に、`npx playwright install chromium` が必要
 | `src/features/auth/` | 登録、ログイン、ログアウト、アカウント表示、パスワードの変更と再設定の部品と入力検証 |
 | `src/lib/session.ts` | ログインの確認(アクセス制御) |
 | `src/lib/auth-handler.ts` | 公開する認証 API の限定と、応答から登録の有無を推測されないようにする処理 |
+| `src/lib/limit-body.ts` | 大きすぎる入力の拒否 |
 | `src/lib/mailer.ts` | メールの送信 |
 | `src/lib/mail-quota.ts` | 利用者ごとのメール送信数の制限 |
 | `src/lib/password-reset.ts` | パスワード再設定の後処理と、残りのリンクの無効化 |
@@ -257,6 +258,7 @@ E2E テストの初回実行前に、`npx playwright install chromium` が必要
 - レート制限は IP アドレス単位で、登録、ログイン、パスワードの変更はそれぞれ 10 秒に 3 回、再設定の申請は 60 秒に 3 回まで。記録は DB に保存し、複数のサーバーで共有する(本番ビルドでのみ有効)
 - パスワードの推測をアカウント単位では制限していない。第三者が本人をログインできなくする操作に悪用されるため。多数の IP アドレスを使った攻撃への対策が必要な場合は、多要素認証などを追加する
 - 認証 API は、使うものだけを `src/lib/auth-handler.ts` で公開する。Better Auth の機能を追加するときは、ここにパスを追加する
+- 認証 API は、16 KB を超える入力を読み込まずに拒否する(413)
 - 別サイトからの操作は、Cookie の `SameSite=Lax` と、Better Auth による `Origin` の確認で拒否する。自作の API に変更操作を追加する場合は、`Origin` の確認も必要
 - メールには、名前など第三者が入力できる内容を載せない
 - メールは応答を返した後に一度だけ送信する。失敗はログ(`Mail delivery failed`)に残るだけで、自動では再送しない
@@ -271,7 +273,7 @@ E2E テストの初回実行前に、`npx playwright install chromium` が必要
 
 - **`BETTER_AUTH_URL` を `https://` にする:** `localhost` を除き、`http://` では起動しません。
 - **新しいコードを公開する前に `npm run db:migrate` を実行する:** テーブルが足りないと、ログインなどの認証 API がすべて失敗します。
-- **クライアントの IP アドレスを正しく判定する:** レート制限は `X-Forwarded-For` を使うため、アプリを直接公開すると偽装で回避されます。このヘッダーを上書きするリバースプロキシの後ろに置き、Better Auth の `advanced.ipAddress` を構成に合わせて設定します。
+- **クライアントの IP アドレスを正しく判定する:** レート制限は `X-Forwarded-For` を使うため、アプリを直接公開すると偽装で回避されます。このヘッダーを利用者の IP アドレス 1 つで上書きするリバースプロキシの後ろに置きます。複数の IP アドレスが入る構成では、Better Auth の `advanced.ipAddress.trustedProxies` も設定してください。設定しないと全利用者が同じ制限を共有し、1 人の連打で全員がログインできなくなります。
 
 - **メールの送信サービスを用意する:** `SMTP_URL` と `MAIL_FROM` を設定し、送信ドメインに SPF と DKIM を設定します。`localhost` を除き、暗号化に対応しないサーバーには送信しません。
 

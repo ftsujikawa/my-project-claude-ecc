@@ -6,6 +6,7 @@ const nextConfig: NextConfig = {
   agentRules: false,
   cacheComponents: true,
   partialPrefetching: true,
+  poweredByHeader: false,
   headers: async () => [
     {
       source: "/:path*",

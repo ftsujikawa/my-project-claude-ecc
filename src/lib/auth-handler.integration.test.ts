@@ -108,3 +108,12 @@ test.each(["/verify-password", "/list-sessions", "/unknown"])(
     expect((await GET(new Request(url))).status).toBe(404);
   },
 );
+
+test.each(["/sign-in/email", "/sign-up/email"])(
+  "%s refuses an oversized body",
+  async (path) => {
+    const body = { ...newUser(), name: "a".repeat(20_000) };
+
+    expect((await postJson(path, body)).status).toBe(413);
+  },
+);

@@ -154,3 +154,22 @@ test("forgets earlier form input after signing out", async ({
 
   await expect(field(page, "メールアドレス")).toHaveValue("");
 });
+
+test.describe("before JavaScript has loaded", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("submitting a form keeps the password out of the URL", async ({
+    page,
+  }) => {
+    const user = newUser();
+    await page.goto("/sign-in");
+
+    const [request] = await Promise.all([
+      page.waitForRequest((candidate) => candidate.method() === "POST"),
+      signIn(page, user),
+    ]);
+
+    expect(request.url()).not.toContain(user.password);
+    expect(page.url()).not.toContain(user.password);
+  });
+});

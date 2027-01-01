@@ -90,3 +90,40 @@ test("changing the password locks out other devices", async ({
   expect(await signInStatus(otherDevice, changed, baseURL!)).toBe(200);
   await otherContext.close();
 });
+
+test("the back button does not reopen the account after signing out", async ({
+  page,
+  baseURL,
+}) => {
+  const user = await signInNewUser(page.request, baseURL!);
+  await page.goto("/signed-in");
+  await page.getByRole("link", { name: "アカウント" }).click();
+  await expect(page.getByText(user.email)).toBeVisible();
+  await page.getByRole("link", { name: "パスワードを変更" }).click();
+  await expect(field(page, "現在のパスワード")).toBeVisible();
+  await page.getByRole("link", { name: "アカウントに戻る" }).click();
+  await page.getByRole("button", { name: "ログアウト" }).click();
+  await expect(page.getByRole("link", { name: "新規登録" })).toBeVisible();
+
+  await page.goBack();
+
+  await expect(page).toHaveURL("/sign-in");
+  await expect(page.getByText(user.email)).toBeHidden();
+});
+
+test("keeps the password when the current one is wrong", async ({
+  page,
+  baseURL,
+}) => {
+  const user = await signInNewUser(page.request, baseURL!);
+  await page.goto("/account/password");
+
+  await field(page, "現在のパスワード").fill(newUser().password);
+  await field(page, "新しいパスワード").fill(newUser().password);
+  await page.getByRole("button", { name: "変更する" }).click();
+
+  await expect(
+    page.getByText("現在のパスワードが正しくありません"),
+  ).toBeVisible();
+  expect(await signInStatus(page, user, baseURL!)).toBe(200);
+});

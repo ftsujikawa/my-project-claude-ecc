@@ -22,7 +22,7 @@ export const newUser = () => ({
 
 export type User = ReturnType<typeof newUser>;
 
-export async function confirmEmail(
+async function confirmEmail(
   request: APIRequestContext,
   { email }: User,
 ): Promise<void> {

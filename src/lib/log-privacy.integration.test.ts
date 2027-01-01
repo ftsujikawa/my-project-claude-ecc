@@ -5,6 +5,8 @@ import { pool } from "@/db/client";
 import {
   cookieHeader,
   newUser,
+  postAuth,
+  receivedCookies,
   SESSION_TOKEN,
   signInNewUser,
 } from "../../test/auth-client";
@@ -69,5 +71,22 @@ test("a failed session lookup does not pass the token on to Next.js", async () =
   expect(error).toBeInstanceOf(Error);
   expect(inspect(error, { depth: null })).not.toContain(token);
   expect(logged()).toContain("ECONNREFUSED");
+  expect(logged()).not.toContain(token);
+});
+
+test("signing out works and is logged when the session cannot be deleted", async () => {
+  const { cookies } = await signInNewUser();
+  const [token] = decodeURIComponent(cookies[SESSION_TOKEN]).split(".");
+  const query = pool.query.bind(pool) as (...args: unknown[]) => unknown;
+  vi.spyOn(pool, "query").mockImplementation(((...args: unknown[]) =>
+    inspect(args[0]).includes("delete from")
+      ? Promise.reject(new Error("down"))
+      : query(...args)) as never);
+
+  const response = await postAuth("/sign-out", {}, cookies);
+
+  expect(response.status).toBe(200);
+  expect(receivedCookies(response.headers)).toEqual({});
+  expect(logged()).toContain("Failed to delete session from database");
   expect(logged()).not.toContain(token);
 });

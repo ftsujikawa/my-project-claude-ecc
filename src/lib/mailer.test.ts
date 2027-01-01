@@ -91,3 +91,16 @@ test("requires encryption except for a local mail server", () => {
   expect(smtpOptions("smtp://mail.example.com").requireTLS).toBe(true);
   expect(smtpOptions("smtp://127.0.0.1:1025").requireTLS).toBe(false);
 });
+
+test("a failed delivery still counts towards the quota", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => undefined);
+  sendMail.mockRejectedValue(new Error("refused"));
+
+  sendMailAfterResponse(USER_ID, MAIL);
+  await deferred[0]();
+
+  expect(takeMailQuota).toHaveBeenCalledOnce();
+  const [counted] = takeMailQuota.mock.invocationCallOrder;
+  const [sent] = sendMail.mock.invocationCallOrder;
+  expect(counted).toBeLessThan(sent);
+});

@@ -197,4 +197,20 @@ describe("reissuing", () => {
     expect(response).toBeNull();
     expect(receivedCookies(headers)).toEqual({});
   });
+
+  test.each([
+    ["works until the last minute of", -60, true],
+    ["ends after", 1, false],
+  ])("%s the seven days", async (_case, offsetSeconds, isValid) => {
+    const { cookies } = await signInNewUser();
+    vi.useFakeTimers({
+      toFake: ["Date"],
+      now: Date.now() + (SESSION_LIFETIME_SECONDS + offsetSeconds) * 1000,
+    });
+
+    const { headers, response } = await readSession(cookies);
+
+    expect(response !== null).toBe(isValid);
+    expect(SESSION_JWT in receivedCookies(headers)).toBe(isValid);
+  });
 });
